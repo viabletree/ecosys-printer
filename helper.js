@@ -42,10 +42,8 @@ const getPrinterList = async (pdf, printer, pages) => {
     if (printerFor) {
       const printers = await getPrinters();
       const found = printers?.some((p) => p.name === printerFor);
-      if (printers?.length && !found) {
-        throw new Error(
-          `Printer "${printerFor}" is offline or not found. Please check the printer connection and try again.`,
-        );
+      if (!found) {
+        throw new Error(`Printer "${printerFor}" not found.`);
       }
     }
 

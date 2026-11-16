@@ -1,6 +1,5 @@
 /**
- * Map LibreOffice / printer failures to messages users can act on
- * (shown in FE error modal / notification).
+ * Map LibreOffice / printer failures to short messages for the FE error modal.
  */
 
 export function formatLibreOfficeError(err) {
@@ -9,24 +8,32 @@ export function formatLibreOfficeError(err) {
 
   if (
     code === "ENOENT" ||
-    /ENOENT|not found|cannot find|is not recognized/i.test(msg)
+    /not installed|ENOENT|cannot find|is not recognized/i.test(msg)
   ) {
-    return "LibreOffice is not installed or not found. Please install or reinstall LibreOffice, then try again.";
+    return "LibreOffice is not installed.";
   }
 
   if (/EACCES|permission denied/i.test(msg)) {
-    return "LibreOffice could not be started (permission denied). Please check the LibreOffice installation.";
+    return "LibreOffice permission denied.";
   }
 
-  if (/exited with code|conversion failed|failed to convert/i.test(msg)) {
-    return "LibreOffice failed to convert the document to PDF. Please check LibreOffice is working (reinstall if needed) and try again.";
+  if (
+    /exited with code|conversion failed|failed to convert|no PDF was created/i.test(
+      msg,
+    )
+  ) {
+    return "LibreOffice conversion failed.";
+  }
+
+  if (/^LibreOffice error\.?$/i.test(msg)) {
+    return "LibreOffice error.";
   }
 
   if (/libreoffice|soffice/i.test(msg)) {
-    return "Document PDF conversion failed. LibreOffice may not be working correctly. Please reinstall LibreOffice or contact support.";
+    return "LibreOffice error.";
   }
 
-  return msg || "Document PDF conversion failed.";
+  return msg || "LibreOffice error.";
 }
 
 export function formatPrinterError(err, printerName = "") {
@@ -34,27 +41,28 @@ export function formatPrinterError(err, printerName = "") {
   const name = printerName ? `"${printerName}"` : "selected printer";
 
   if (/ECONNREFUSED|ENOTFOUND|ETIMEDOUT|network|connect/i.test(msg)) {
-    return "Unable to reach the print server. Please check that the print server is running.";
+    return "Printer service is not working.";
   }
 
   if (/not found|offline|unknown printer|cannot find|no printer/i.test(msg)) {
-    return `Printer ${name} is offline or not found. Please check the printer connection and try again.`;
+    return `Printer ${name} not found.`;
   }
 
   if (/access denied|permission|spooler/i.test(msg)) {
-    return `Cannot print to ${name}. Please check printer permissions and that the Windows print spooler is running.`;
+    return `Cannot print to ${name}.`;
   }
 
   if (/libreoffice|soffice|ENOENT|convert/i.test(msg)) {
     return formatLibreOfficeError(err);
   }
 
-  return msg || `Print failed for ${name}. Please check the printer and try again.`;
+  return msg || `Print failed for ${name}.`;
 }
 
 export function toApiErrorPayload(err, printerName = "") {
+  const raw = String(err?.message || err || "");
   const message =
-    /libre|soffice|convert|pdf/i.test(String(err?.message || ""))
+    /libre|soffice|convert|pdf/i.test(raw)
       ? formatLibreOfficeError(err)
       : formatPrinterError(err, printerName);
 

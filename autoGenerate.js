@@ -85,7 +85,7 @@ export function convertDocxToPdfLibreOffice(docxPath, outputDir) {
         if (!fs.existsSync(pdfPath)) {
           return reject(
             new Error(
-              "LibreOffice finished but no PDF was created. Please check LibreOffice installation and try again.",
+              "LibreOffice conversion failed.",
             ),
           );
         }
