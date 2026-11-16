@@ -13,6 +13,7 @@ import _ from "lodash";
 import PQueue from "p-queue";
 import https from "https";
 import { spawn } from "child_process";
+import { formatLibreOfficeError } from "./errorMessages.js";
 
 const uploadDir = "./uploads";
 const isWin = process.platform === "win32";
@@ -57,21 +58,37 @@ export function convertDocxToPdfLibreOffice(docxPath, outputDir) {
         outputDir,
       ];
 
+      const pdfPath = path.join(
+        outputDir,
+        path.basename(docxPath, ".docx") + ".pdf",
+      );
+
       const process = spawn(sofficePath, args, {
         stdio: "ignore", // ⚡ fastest
       });
 
-      process.on("error", reject);
+      process.on("error", (err) => {
+        reject(new Error(formatLibreOfficeError(err)));
+      });
 
       process.on("close", (code) => {
         if (code !== 0) {
-          return reject(new Error(`LibreOffice exited with code ${code}`));
+          return reject(
+            new Error(
+              formatLibreOfficeError(
+                new Error(`LibreOffice exited with code ${code}`),
+              ),
+            ),
+          );
         }
 
-        const pdfPath = path.join(
-          outputDir,
-          path.basename(docxPath, ".docx") + ".pdf",
-        );
+        if (!fs.existsSync(pdfPath)) {
+          return reject(
+            new Error(
+              "LibreOffice finished but no PDF was created. Please check LibreOffice installation and try again.",
+            ),
+          );
+        }
 
         resolve(pdfPath);
       });
@@ -334,7 +351,11 @@ async function generateDocument(filePath, data) {
     return pdfPath;
   } catch (err) {
     console.error("generateDocument ERROR:", err);
-    throw new Error(err.message || "Document generation failed");
+    throw new Error(
+      formatLibreOfficeError(err) ||
+        err.message ||
+        "Document generation failed",
+    );
   }
 }
 
@@ -556,14 +577,11 @@ async function generateDocument2(
 
     return pdfPath;
   } catch (err) {
-    console.error(
-      "generateDocument2 ERROR:",
-      err
-    );
-
+    console.error("generateDocument2 ERROR:", err);
     throw new Error(
-      err.message ||
-      "Document generation failed"
+      formatLibreOfficeError(err) ||
+        err.message ||
+        "Document generation failed",
     );
   }
 }

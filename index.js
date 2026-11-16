@@ -15,10 +15,16 @@ import {
   applyFGBrandDefaultValue,
 } from "./autoGenerate.js";
 import pkg from "pdf-to-printer";
+import { toApiErrorPayload } from "./errorMessages.js";
 const { getPrinters } = pkg;
 // getPrinters().then(console.log);
 
 dotenv.config();
+
+function sendPrintError(res, error, printerName = "") {
+  console.error("print/generate error -->>", error);
+  return res.status(500).json(toApiErrorPayload(error, printerName));
+}
 
 const {
   generatePDF,
@@ -82,8 +88,7 @@ app.post("/api/generate-barcodes", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 
@@ -150,8 +155,7 @@ app.post("/api/generate-barcodes-v2", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 app.get("/hello", (req, res) => {
@@ -166,8 +170,7 @@ app.post("/api/generate-group-pack-sticker", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 
@@ -180,8 +183,7 @@ app.post("/api/generate-inventory-barcode-sticker", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 
@@ -194,8 +196,7 @@ app.post("/api/generate-finished-goods-sticker", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 
@@ -218,8 +219,7 @@ app.post("/api/generate-finished-goods-brand", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error.message });
+    return sendPrintError(res, error, process.env.FULL_PRINTER_NAME);
   }
 });
 
@@ -270,8 +270,7 @@ app.post("/api/generate-stock-brand-v2", async (req, res) => {
 
     return res.status(200).json({ success: "barcodes generated successfully" });
   } catch (error) {
-    console.error("generate barcodes error -->>", error);
-    return res.status(500).json({ error: error.message });
+    return sendPrintError(res, error, req?.body?.printer);
   }
 });
 

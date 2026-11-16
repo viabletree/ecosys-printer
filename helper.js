@@ -16,6 +16,7 @@ import {
   getDocumentFile,
   getDocumentFile2,
 } from "./autoGenerate.js";
+import { formatPrinterError } from "./errorMessages.js";
 
 dotenv.config();
 
@@ -28,12 +29,9 @@ function sleep(ms) {
 }
 
 const getPrinterList = async (pdf, printer, pages) => {
-  // sleep(10000);
   console.log("Calling getPrinterList");
   const printerFor = printer;
-  // const printerFor = "Zebra S4M (203 dpi) - ZPL (Copy 1)";
   const options = {
-    // printer: printer,
     printer: printerFor,
     scale: "noscale",
     pages: pages || undefined,
@@ -41,29 +39,40 @@ const getPrinterList = async (pdf, printer, pages) => {
   };
 
   try {
-    return print(pdf, options).then(() => {
-      console.log("doc printed");
-    });
+    if (printerFor) {
+      const printers = await getPrinters();
+      const found = printers?.some((p) => p.name === printerFor);
+      if (printers?.length && !found) {
+        throw new Error(
+          `Printer "${printerFor}" is offline or not found. Please check the printer connection and try again.`,
+        );
+      }
+    }
+
+    await print(pdf, options);
+    console.log("doc printed");
   } catch (error) {
-    console.log(error);
+    console.error("getPrinterList error -->>", error);
+    throw new Error(formatPrinterError(error, printerFor));
   }
 };
 
 const getFullPrinterList = async (filePath) => {
   sleep(10000);
 
+  const printerFor = process.env.FULL_PRINTER_NAME;
   const options = {
-    printer: process.env.FULL_PRINTER_NAME,
+    printer: printerFor,
     pages: "1",
     // scale: "fit",
   };
 
   try {
-    return print(filePath, options).then(() => {
-      console.log("doc printed");
-    });
+    await print(filePath, options);
+    console.log("doc printed");
   } catch (error) {
-    console.log(error);
+    console.error("getFullPrinterList error -->>", error);
+    throw new Error(formatPrinterError(error, printerFor));
   }
 };
 
