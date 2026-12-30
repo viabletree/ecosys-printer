@@ -9,6 +9,8 @@ import path from "path";
 import qrcode from "qr-image";
 import dotenv from "dotenv";
 import slugify from "slugify";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import {
   applyDefaultValues,
   generateDocument,
@@ -20,12 +22,42 @@ import { formatPrinterError } from "./errorMessages.js";
 
 dotenv.config();
 
-const { print, getPrinters } = pkg;
+const { print } = pkg;
+const execFileAsync = promisify(execFile);
 
 const uploadDir = process.env.UPLOAD_DIR;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Same printer check as pdf-to-printer, but without a visible PowerShell window.
+async function getInstalledPrinters() {
+  if (process.platform !== "win32") {
+    return [];
+  }
+
+  const { stdout } = await execFileAsync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-NonInteractive",
+      "-WindowStyle",
+      "Hidden",
+      "-Command",
+      "Get-CimInstance Win32_Printer -Property DeviceID,Name | ForEach-Object { $_.Name }",
+    ],
+    {
+      windowsHide: true,
+      maxBuffer: 1024 * 1024,
+    },
+  );
+
+  return String(stdout || "")
+    .split(/\r?\n/)
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .map((name) => ({ name }));
 }
 
 const getPrinterList = async (pdf, printer, pages) => {
@@ -40,7 +72,7 @@ const getPrinterList = async (pdf, printer, pages) => {
 
   try {
     if (printerFor) {
-      const printers = await getPrinters();
+      const printers = await getInstalledPrinters();
       const found = printers?.some((p) => p.name === printerFor);
       if (!found) {
         throw new Error(`Printer "${printerFor}" not found.`);
